@@ -470,7 +470,8 @@ const monthsElapsed = (startISO, endDate) => {
   return Math.max(0, Math.floor(days/30));
 };
 const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const todayISO = () => new Date().toISOString().slice(0,10);
+// data local do aparelho (toISOString usaria UTC e viraria o dia às 21h no Brasil)
+const todayISO = () => toISO(new Date());
 const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate()+n); return r; };
 // soma N meses a uma data preservando o dia do mês sempre que possível.
 // Ex: 31/01 + 1 mês deve cair em 28/02 (ou 29 em ano bissexto) e NÃO em 03/03 —
@@ -2907,15 +2908,13 @@ function attachMainListeners(){
 }
 
 function shiftMonth(delta){
-  const d = new Date(state.refMonth);
-  d.setMonth(d.getMonth()+delta);
-  state.refMonth = d;
+  // addMonths evita pular um mês quando hoje é dia 29, 30 ou 31
+  state.refMonth = addMonths(state.refMonth, delta);
   render();
 }
 function shiftPrevisaoMonth(delta){
-  const d = new Date(state.previsaoRefMonth);
-  d.setMonth(d.getMonth()+delta);
-  state.previsaoRefMonth = d;
+  // addMonths evita pular um mês quando hoje é dia 29, 30 ou 31
+  state.previsaoRefMonth = addMonths(state.previsaoRefMonth, delta);
   render();
 }
 
