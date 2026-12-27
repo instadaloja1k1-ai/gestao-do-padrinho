@@ -87,7 +87,8 @@ function parcelasPagas(b, txs, ate){
   if(!plano) return 0;
   const ini = Math.min(plano.n, Math.floor(f.pagasAntes || 0));
   let qtdIni = ini;
-  if(f.primeiraData) qtdIni = plano.linhas.slice(0, ini).filter(l => l.data <= ate).length;
+  const hoje = isoD(new Date());
+  if(f.primeiraData && ate < hoje && f.primeiraData <= hoje) qtdIni = plano.linhas.slice(0, ini).filter(l => l.data <= ate).length;
   const novas = pagamentosDoBem(b, txs).filter(t => t.date <= ate).length;
   return Math.min(plano.n, qtdIni + novas);
 }
@@ -121,6 +122,13 @@ function valorEm(b, ate){
   if(h) return h.valor;
   if(b.dataAquisicao && b.valorAquisicao) return b.valorAquisicao;
   return b.valorAtual || b.valorAquisicao || 0;
+}
+// 'financiado' marcado pelo usuário nunca vira "quitado" só por faltar dado
+function situacaoBem(b, txs, hoje){
+  if(b.situacao !== 'financiado') return 'quitado';
+  const plano = planoFinanc(b.financiamento);
+  if(plano) return parcelasPagas(b, txs, hoje) >= plano.n ? 'quitado' : 'financiado';
+  return dividaEm(b, txs, hoje) > 0 ? 'financiado' : 'incompleto';
 }
 // junta frota + outros bens, sem cópias
 function listarBens(vehicles, assets){
@@ -262,7 +270,7 @@ function alertasVeiculo(b, d, txs, ini, fim, hoje){
 
 if(typeof module !== 'undefined') module.exports = { CATS_BEM, CAT_FINANC, CAT_FINANC_BEM, CAT_SEGURO, CAT_IPVA, planoFinanc,
   parcelasPagas, dividaEm, valorEm, listarBens, resumoPatrimonio, evolucaoMensal, variacoes, periodoRange,
-  ligarReceitasAntigas, desempenho, roiTotal, alertasVeiculo, kmNoPeriodo, chaveBem };
+  ligarReceitasAntigas, situacaoBem, desempenho, roiTotal, alertasVeiculo, kmNoPeriodo, chaveBem };
 
 // =====================================================================
 // TELAS
@@ -291,6 +299,7 @@ function renderPatrimonio(){
   const ativos = bens.filter(b => !b.arquivado), arquivados = bens.filter(b => b.arquivado);
   const semValor = ativos.filter(b => !valorEm(b, hoje)).length;
   const vars = variacoes(bens);
+  const semDivida = ativos.filter(b => situacaoBem(b, txs, hoje) === 'incompleto').length;
   const filtro = state.patCat || '';
   const lista = ativos.filter(b => !filtro || b.categoria === filtro);
   return `<div class="stack">
@@ -302,6 +311,7 @@ function renderPatrimonio(){
     </div>
     ${podeEmp ? `<label class="check-row"><input type="checkbox" id="patEmp" ${emp ? 'checked' : ''}> Somar empréstimos a receber (${fmt(aReceberEmprestimos())} de capital)</label>` : ''}
     ${semValor ? `<div class="empty-note">${semValor} ${semValor > 1 ? 'bens ainda estão' : 'bem ainda está'} sem valor informado e não ${semValor > 1 ? 'entram' : 'entra'} no total. Toque em "Editar" para completar.</div>` : ''}
+    ${semDivida ? `<div class="empty-note">${semDivida} ${semDivida > 1 ? 'bens financiados estão' : 'bem financiado está'} sem os dados da dívida, que por isso não entra no total.</div>` : ''}
     ${bens.length ? `<div class="grid g-side">
       ${painel('Distribuição por categoria', '', '<div class="chart-wrap"><canvas id="chartPatCat"></canvas></div>')}
       ${painel('Evolução patrimonial', 'últimos 12 meses', '<div class="chart-wrap"><canvas id="chartPatEvo"></canvas></div>')}
@@ -318,17 +328,18 @@ function bemCardHtml(b, hoje){
   const txs = state.data.transactions, k = chaveBem(b);
   const divida = dividaEm(b, txs, hoje), plano = b.situacao === 'financiado' ? planoFinanc(b.financiamento) : null;
   const pagas = plano ? parcelasPagas(b, txs, hoje) : 0;
-  const a = b.arquivado;
+  const a = b.arquivado, sit = situacaoBem(b, txs, hoje);
   return `<div class="vehicle-card">
     <div class="vehicle-card-top"><div><div class="vehicle-model">${escapeHtml(b.nome)}</div>
       <div class="vehicle-plate">${CATS_BEM[b.categoria] ? CATS_BEM[b.categoria].label : 'Outros bens'}${b.placa ? ' · ' + escapeHtml(b.placa) : ''}${b.origem === 'frota' ? ' · da Frota' : ''}</div></div>
-      <span class="status-pill ${a ? 'manutencao' : divida > 0 ? 'disponivel' : 'alugado'}">${a ? (a.motivo === 'vendido' ? 'Vendido' : 'Arquivado') : divida > 0 ? 'Financiado' : 'Quitado'}</span></div>
+      <span class="status-pill ${a ? 'manutencao' : sit !== 'quitado' ? 'disponivel' : 'alugado'}">${a ? (a.motivo === 'vendido' ? 'Vendido' : 'Arquivado') : sit !== 'quitado' ? 'Financiado' : 'Quitado'}</span></div>
     ${b.descricao ? `<div class="rec-meta">${escapeHtml(b.descricao)}</div>` : ''}
     <div class="vehicle-late">
       ${linha('Aquisição', b.valorAquisicao ? `${fmt(b.valorAquisicao)}${b.dataAquisicao ? ' · ' + dataBR(b.dataAquisicao) : ''}` : '—')}
       ${a ? linha(`Saída em ${dataBR(a.data)}`, a.valorVenda ? fmt(a.valorVenda) : '—')
           : linha('Valor atual estimado', b.valorAtual != null ? fmt(b.valorAtual) : '—')}
-      ${divida > 0 ? linha('Dívida restante', fmt(divida), 'neg') : ''}
+      ${divida > 0 ? linha(plano && plano.semJurosInformado ? 'Dívida restante (sem juros informados)' : 'Dívida restante', fmt(divida), 'neg') : ''}
+      ${sit === 'incompleto' && !a ? '<div class="pat-alerta"><span>Falta a dívida: toque em "Editar" e informe o nº de parcelas e o valor da parcela, ou a dívida restante.</span></div>' : ''}
       ${plano && !a ? linha('Parcelas', `${pagas}/${plano.n} · ${fmt(plano.parcela)}`) : ''}
       ${b.credor ? linha('Credor', escapeHtml(b.credor)) : ''}
       ${b.localizacao ? linha('Localização', escapeHtml(b.localizacao)) : ''}
@@ -419,7 +430,7 @@ function renderDesempenho(){
           ${linha('Quilometragem', d.km.atual == null ? '—' : `${d.km.atual.toLocaleString('pt-BR')} km${d.km.rodado != null ? ` (+${d.km.rodado.toLocaleString('pt-BR')})` : ''}`)}
           ${linha('Valor atual estimado', ouTraco(d.valorAtual, fmt))}
           ${linha('Variação de valor no período', ouTraco(d.variacao, fmt), d.variacao == null ? '' : sinal(d.variacao))}
-          ${linha('Dívida restante', fmt(d.divida))}
+          ${linha('Dívida restante', situacaoBem(i.b, txs, hoje) === 'incompleto' ? 'não informada' : fmt(d.divida))}
           ${linha('Rentabilidade no período', ouTraco(d.rentabilidade, fmtPct))}
           ${linha('Retorno sobre investimento', ouTraco(i.roi, fmtPct), i.roi == null ? '' : sinal(i.roi))}
         </div>
@@ -442,11 +453,14 @@ function renderDesempenho(){
 function renderPatrimonioCharts(){
   const bens = bensTodos(), txs = state.data.transactions, hoje = todayISO();
   const cats = Object.entries(resumoPatrimonio(bens, txs, hoje).porCategoria);
-  makeDoughnut('chartPatCat', cats.map(([k]) => (CATS_BEM[k] || CATS_BEM.outros).label), cats.map(([, v]) => v), cats.map(([k]) => (CATS_BEM[k] || CATS_BEM.outros).color));
+  const vazio = (id, msg) => { const c = document.getElementById(id); if(c) c.parentElement.innerHTML = `<div class="empty-note">${msg}</div>`; };
+  if(!cats.length) vazio('chartPatCat', 'Informe o valor dos bens para ver a distribuição.');
+  else makeDoughnut('chartPatCat', cats.map(([k]) => (CATS_BEM[k] || CATS_BEM.outros).label), cats.map(([, v]) => v), cats.map(([k]) => (CATS_BEM[k] || CATS_BEM.outros).color));
   const ev = evolucaoMensal(bens, txs, hoje, 12);
   destroyChart('chartPatEvo');
   const el = document.getElementById('chartPatEvo');
   if(!el) return;
+  if(!ev.some(e => e.bruto || e.dividas)){ vazio('chartPatEvo', 'A evolução aparece quando houver valores informados.'); return; }
   const serie = (label, campo, cor) => ({ label, data: ev.map(e => e[campo]), borderColor: cor, backgroundColor: cor, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, cubicInterpolationMode: 'monotone' });
   const datasets = [serie('Líquido', 'liquido', '#E3B341'), serie('Bruto', 'bruto', '#8FB0D9'), serie('Dívidas', 'dividas', '#E5736F')];
   chartInstances.chartPatEvo = new Chart(el, { type: 'line', data: { labels: ev.map(e => e.mes.toLocaleDateString('pt-BR', { month: 'short' })), datasets }, options: cartesianOptions(datasets) });
@@ -520,6 +534,7 @@ function openBemForm(chave){
       if(igual){ showError(`A placa ${placa} já está cadastrada em "${igual.nome}"${igual.origem === 'frota' ? ' (Frota)' : ''}. Edite o cadastro existente.`); return; }
     }
     const situacao = q('bSit').value;
+    if(q('bData').value && q('bData').value > todayISO()){ showError('A data de aquisição não pode ser no futuro.'); return; }
     const financiamento = situacao === 'financiado' ? {
       valorFinanciado: num('bVF'), parcela: num('bParc'), numParcelas: parseInt(q('bN').value, 10) || null,
       jurosMensal: num('bJuros'), primeiraData: q('bPrim').value || null, pagasAntes: parseInt(q('bPagas').value, 10) || 0,
@@ -544,6 +559,11 @@ function openBemForm(chave){
         if(dados.dataAquisicao && dados.dataAquisicao < hoje && base) hist.unshift({ data: dados.dataAquisicao, valor: base });
       }
     }
+    // corrigiu a compra? o ponto de partida do histórico acompanha
+    if(b && v.dataAquisicao && dados.dataAquisicao && dados.valorAquisicao){
+      const p0 = hist.findIndex(h => h.data === v.dataAquisicao && h.valor === v.valorAquisicao);
+      if(p0 >= 0) hist[p0] = Object.assign({}, hist[p0], { data: dados.dataAquisicao, valor: dados.valorAquisicao });
+    }
     dados.historico = hist;
     const km = frota && q('bKm').value.trim() ? parseInt(q('bKm').value.replace(/\D/g, ''), 10) : null;
     if(km != null) dados.kmHistorico = (v.kmHistorico || []).concat({ data: hoje, km });
@@ -551,7 +571,12 @@ function openBemForm(chave){
     let ok;
     if(b) ok = await salvarBem(b, dados);
     else ok = await dataCol('assets').add(dados).then(() => true).catch(e => { showError('Erro ao salvar: ' + e.message); return false; });
-    if(ok){ o.remove(); showToast('✓ Bem salvo'); } else q('bSalvar').disabled = false;
+    if(ok){
+      o.remove();
+      const falta = situacao === 'financiado' && !planoFinanc(financiamento) && !(dividaRestante > 0);
+      if(falta) showError('Salvo como financiado, mas falta a dívida: informe parcelas e valor, ou a dívida restante.');
+      else showToast('✓ Bem salvo');
+    } else q('bSalvar').disabled = false;
   };
 }
 
@@ -624,6 +649,8 @@ function openKmForm(id){
     const km = parseInt(o.querySelector('#kKm').value.replace(/\D/g, ''), 10);
     if(!(km >= 0)) return;
     const data = o.querySelector('#kData').value || todayISO();
+    const anterior = (v.kmHistorico || []).filter(h => h.data <= data).reduce((m, h) => Math.max(m, h.km), 0);
+    if(km < anterior){ showError(`A quilometragem não pode ser menor que ${anterior.toLocaleString('pt-BR')} km.`); return; }
     o.remove();
     updateVehicle(id, { kmHistorico: (v.kmHistorico || []).concat({ data, km }) });
     showToast('✓ Quilometragem salva');
