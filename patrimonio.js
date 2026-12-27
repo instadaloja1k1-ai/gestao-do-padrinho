@@ -130,6 +130,16 @@ function situacaoBem(b, txs, hoje){
   if(plano) return parcelasPagas(b, txs, hoje) >= plano.n ? 'quitado' : 'financiado';
   return dividaEm(b, txs, hoje) > 0 ? 'financiado' : 'incompleto';
 }
+const nomeAluguel = r => r.descricao || 'Frota de carros';
+// recebimentos já lançados que vieram de um aluguel programado (confirmado na Previsão ou pelo "Dar baixa")
+function recebimentosDoAluguel(rec, txs){
+  const datas = new Set(rec.receivedDates || []), nome = nomeAluguel(rec), usadas = new Set();
+  return txs.filter(t => {
+    if(t.type !== 'income' || t.category !== 'Rendimentos') return false;
+    if(t.description === nome && t.amount === rec.valor && datas.has(t.date) && !usadas.has(t.date)){ usadas.add(t.date); return true; }
+    return !!rec.veiculoId && t.veiculoId === rec.veiculoId && (t.description || '').startsWith(nome + ' (') && t.amount >= rec.valor;
+  });
+}
 // junta frota + outros bens, sem cópias
 function listarBens(vehicles, assets){
   return vehicles.map(v => Object.assign({}, v, { origem: 'frota', nome: v.modelo, categoria: v.categoria || 'veiculos' }))
@@ -279,7 +289,7 @@ function alertasVeiculo(b, d, txs, ini, fim, hoje){
 
 if(typeof module !== 'undefined') module.exports = { CATS_BEM, CAT_FINANC, CAT_FINANC_BEM, CAT_SEGURO, CAT_IPVA, planoFinanc,
   parcelasPagas, dividaEm, valorEm, listarBens, resumoPatrimonio, evolucaoMensal, variacoes, periodoRange,
-  ligarReceitasAntigas, situacaoBem, desempenho, roiTotal, alertasVeiculo, kmNoPeriodo, chaveBem };
+  ligarReceitasAntigas, recebimentosDoAluguel, situacaoBem, desempenho, roiTotal, alertasVeiculo, kmNoPeriodo, chaveBem };
 
 // =====================================================================
 // TELAS
@@ -670,15 +680,35 @@ function openKmForm(id){
 function openVincularForm(id){
   const v = state.data.vehicles.find(x => x.id === id); if(!v) return;
   const corte = isoD(addDays(new Date(), -92));
-  const soltos = txLigadas().filter(t => t.type === 'income' && !t.veiculoId && t.date >= corte && t.category !== 'Empréstimo recebido'
+  const existe = vid => state.data.vehicles.some(x => x.id === vid); // carro apagado conta como "sem carro"
+  const alugueis = state.data.recurrences.filter(r => r.direcao !== 'saida' && r.ativo !== false && !['pix', 'salario'].includes(r.tipo));
+  const donoDe = r => r.tipo === 'frota' ? state.data.vehicles.find(x => x.id === r.veiculoId) : null;
+  const FREQ = { semanal: ' por semana', mensal: ' por mês' };
+  const soltos = txLigadas().filter(t => t.type === 'income' && !existe(t.veiculoId) && t.date >= corte && t.category !== 'Empréstimo recebido'
       && !/^(Parcela \d+\/\d+ recebida|Juros )/.test(t.description || ''))
     .sort((a, z) => a.date < z.date ? 1 : -1);
-  const o = folha('Vincular recebimentos · ' + v.modelo, soltos.length ? `
+  const secao = alugueis.length ? `
+    <div class="rec-meta grupo">Aluguéis programados</div>
+    <p class="hint">Toque em "É deste carro" no aluguel do ${escapeHtml(v.modelo)}. Os recebimentos dele já confirmados vêm junto.</p>
+    ${alugueis.map(r => { const d = donoDe(r); return `<div class="loan-summary-row"><span class="balance-col-label">${escapeHtml(nomeAluguel(r))} · <b>${fmt(r.valor)}</b>${FREQ[r.frequencia] || ''}<br>${d ? 'hoje em: ' + escapeHtml(d.modelo) : 'sem carro'}</span>${d && d.id === id ? '<span class="pv pos">✓ deste carro</span>' : `<button type="button" class="small-btn" data-meu="${r.id}">É deste carro</button>`}</div>`; }).join('')}
+    <div class="rec-meta grupo">Recebimentos sem carro</div>` : '';
+  const o = folha('Vincular recebimentos · ' + v.modelo, secao + (soltos.length ? `
     <p class="hint">Recebimentos dos últimos 3 meses que não estão em nenhum carro. Marque só os que são do ${escapeHtml(v.modelo)}.</p>
     ${soltos.map(t => `<label class="check-row"><input type="checkbox" data-solto="${t.id}"><span>${dataBR(t.date)} · ${escapeHtml(t.description || t.category)} · <b>${fmt(t.amount)}</b></span></label>`).join('')}
     <label class="check-row"><input type="checkbox" id="vFut" checked><span>Os próximos aluguéis com a mesma descrição também vão para este carro</span></label>
     <button class="save-btn" id="vSalvar">Vincular</button>`
-    : '<div class="empty-note">Não há recebimento solto nos últimos 3 meses. Se o dinheiro não aparece em Lançamentos, confirme o recebimento na Previsão ou lance uma entrada.</div>');
+    : '<div class="empty-note">Não há recebimento solto nos últimos 3 meses.</div>'));
+  o.querySelectorAll('[data-meu]').forEach(el => el.onclick = async () => {
+    const r = alugueis.find(x => x.id === el.dataset.meu); if(!r) return;
+    const achados = recebimentosDoAluguel(r, state.data.transactions);
+    el.disabled = true;
+    try{
+      await Promise.all(achados.map(t => dataCol('transactions').doc(t.id).update({ veiculoId: id })));
+      await dataCol('recurrences').doc(r.id).update({ tipo: 'frota', veiculoId: id });
+      o.remove();
+      showToast(`✓ Aluguel ligado ao ${v.modelo}: ${achados.length} recebimento${achados.length === 1 ? '' : 's'}`);
+    }catch(e){ el.disabled = false; showError('Erro ao vincular: ' + e.message); }
+  });
   const btn = o.querySelector('#vSalvar');
   if(btn) btn.onclick = async () => {
     const ids = Array.from(o.querySelectorAll('[data-solto]')).filter(c => c.checked).map(c => c.dataset.solto);

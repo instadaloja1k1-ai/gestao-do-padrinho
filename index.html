@@ -2332,6 +2332,7 @@ function vehicleCardHtml(v, pend, profit){
       <div class="vehicle-late">
         <div class="rec-meta" style="text-transform:uppercase;letter-spacing:.06em;">resultado · ${monthLabel(new Date())}</div>
         <div class="loan-summary-row"><span class="balance-col-label">Receita do mês</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--green);">${fmt(p.receita)}</span></div>
+        ${state.data.recurrences.some(r=>r.tipo==='frota' && r.veiculoId===v.id && r.ativo!==false) ? '' : '<div class="pat-alerta"><span>Nenhum aluguel programado está ligado a este carro.</span></div>'}
         <button class="small-btn" style="align-self:flex-start;" data-vincular="${v.id}">Vincular recebimentos</button>
         <div class="loan-summary-row"><span class="balance-col-label">Manutenção do mês</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--red);">${fmt(p.manutencao)}</span></div>
         ${p.outras>0 ? `<div class="loan-summary-row"><span class="balance-col-label">Seguro, IPVA e outras</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--red);">${fmt(p.outras)}</span></div>` : ''}

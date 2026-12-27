@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gestao-do-padrinho-v7';
+const CACHE_NAME = 'gestao-do-padrinho-v8';
 const APP_SHELL = ['./index.html', './patrimonio.js', './manifest_2.json', './icon-192.png'];
 
 self.addEventListener('install', (event) => {
