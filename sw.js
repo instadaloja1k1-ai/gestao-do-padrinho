@@ -1,5 +1,5 @@
-const CACHE_NAME = 'gestao-do-padrinho-v4';
-const APP_SHELL = ['./index.html', './manifest_2.json', './icon-192.png'];
+const CACHE_NAME = 'gestao-do-padrinho-v5';
+const APP_SHELL = ['./index.html', './patrimonio.js', './manifest_2.json', './icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

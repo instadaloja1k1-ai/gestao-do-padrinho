@@ -379,6 +379,31 @@
     .chart-wrap{height:290px;}
     .chart-wrap.tall{height:360px;}
   }
+  .pat-kpis .stat-card:last-child{grid-column:1/-1;}
+  @media (min-width:768px){ .pat-kpis{grid-template-columns:repeat(3,minmax(0,1fr));} .pat-kpis .stat-card:last-child{grid-column:auto;} }
+  .stat-value.gold{color:var(--gold);}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .btn-row > input{flex:1;min-width:130px;}
+  .check-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;}
+  .check-row input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--gold);flex:none;}
+  .pv{font-variant-numeric:tabular-nums;font-size:14px;}
+  .pv.pos,.tx-amount.pos{color:var(--green);} .pv.neg,.tx-amount.neg{color:var(--red);}
+  .rec-meta.grupo{text-transform:uppercase;letter-spacing:.06em;}
+  .rank{color:var(--gold);}
+  .filtros{display:flex;flex-direction:column;gap:8px;}
+  .filtros .segmented{flex-wrap:wrap;}
+  .periodo-nav{justify-content:space-between;}
+  .pat-alerta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;padding:9px 12px;border-radius:var(--radius-sm);margin-top:6px;background:var(--surface2);border-left:3px solid var(--gold);}
+  .pat-alerta.neg{border-left-color:var(--red);} .pat-alerta.ok{border-left-color:var(--green);}
+  .tabela-rolagem{overflow-x:auto;}
+  .tabela{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  .tabela th,.tabela td{padding:10px 14px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+  .tabela th:first-child{text-align:left;color:var(--muted);font-weight:500;}
+  .anexos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .anexo{background:var(--surface2);border-radius:var(--radius-sm);padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;word-break:break-word;}
+  .anexo img,.anexo-doc{width:100%;height:96px;object-fit:cover;border-radius:6px;}
+  .anexo-doc{display:flex;align-items:center;justify-content:center;background:var(--surface3);color:var(--muted);font-weight:600;}
+  details.arquivados summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:10px;}
   @media (prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important;} }
 </style>
 </head>
@@ -411,6 +436,7 @@
     <button class="tab-btn" data-tab="previsao"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span><span class="tab-label">Previsão</span></button>
     <button class="tab-btn" data-tab="frota" id="tabFrota"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.3A2 2 0 0 1 8.5 5.4h7a2 2 0 0 1 1.9 1.3L19 11"/><rect x="2.5" y="11" width="19" height="6" rx="2"/><circle cx="7" cy="17.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="17" cy="17.5" r="1.6" fill="currentColor" stroke="none"/></svg></span><span class="tab-label">Frota</span></button>
     <button class="tab-btn" data-tab="emprestimos" id="tabEmprestimos"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></span><span class="tab-label">Empréstimos</span></button>
+    <button class="tab-btn" data-tab="patrimonio" id="tabPatrimonio"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10"/><path d="M19 21V10"/><path d="M9 21v-7h6v7"/><path d="M2 10l10-7 10 7"/></svg></span><span class="tab-label">Patrimônio</span></button>
     <button class="tab-btn" data-tab="celulares" id="tabCelulares"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="10" y1="19" x2="14" y2="19"/></svg></span><span class="tab-label">Celulares</span></button>
     <button class="tab-btn" data-tab="usuarios" id="tabUsuarios" style="display:none;"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="tab-label">Usuários</span></button>
     <button class="tab-btn tab-more" id="tabMore" type="button" style="display:none;"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span><span class="tab-label">Mais</span></button>
@@ -426,6 +452,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+<script src="patrimonio.js"></script>
 <script>
 'use strict';
 
@@ -508,7 +535,7 @@ function showToast(msg){
 }
 function usernameToEmail(u){ return `${u.trim().toLowerCase()}@${EMAIL_DOMAIN}`; }
 
-const CATS_EXPENSE = ['Moradia','Alimentação','Transporte','Saúde','Lazer','Contas','Empréstimo','Manutenção de veículo','Outros'];
+const CATS_EXPENSE = ['Moradia','Alimentação','Transporte','Saúde','Lazer','Contas','Empréstimo','Manutenção de veículo','Seguro','IPVA e documentação','Outros'];
 const CATS_INCOME = ['Salário','Freelance','Rendimentos','Empréstimo recebido','Outros'];
 
 // ---------- tipos de receita previsível ----------
@@ -679,21 +706,21 @@ function darBaixaFrota(recId, date, valorBase){
 
 // ---------- manutenção e lucratividade por veículo ----------
 const CAT_MANUTENCAO = 'Manutenção de veículo';
-function addVehicleExpense(veiculoId, descricao, valor, date){
+function addVehicleExpense(veiculoId, descricao, valor, date, categoria){
   addTransaction({
     type: 'expense',
-    description: descricao || CAT_MANUTENCAO,
+    description: descricao || categoria || CAT_MANUTENCAO,
     amount: valor,
-    category: CAT_MANUTENCAO,
+    category: categoria || CAT_MANUTENCAO,
     date: date || todayISO(),
     veiculoId,
   });
-  showToast(`✓ ${fmt(valor)} lançado em manutenção`);
+  showToast(`✓ ${fmt(valor)} lançado`);
 }
 // receita (aluguel + juros/multa recebidos), manutenção e lucro líquido de cada veículo no mês de referência
 function vehicleProfitByMonth(refMonth){
   const byVehicle = {};
-  state.data.vehicles.forEach(v=>{ byVehicle[v.id] = { receita: 0, manutencao: 0, manutencoes: [] }; });
+  state.data.vehicles.forEach(v=>{ byVehicle[v.id] = { receita: 0, manutencao: 0, outras: 0, manutencoes: [] }; });
   state.data.transactions.forEach(t=>{
     if(!t.veiculoId || !byVehicle[t.veiculoId]) return;
     if(!isSameMonth(t.date, refMonth)) return;
@@ -702,9 +729,13 @@ function vehicleProfitByMonth(refMonth){
       byVehicle[t.veiculoId].manutencao += t.amount;
       byVehicle[t.veiculoId].manutencoes.push(t);
     }
+    else if(t.type === 'expense' && t.category !== CAT_FINANC){
+      byVehicle[t.veiculoId].outras += t.amount;
+      byVehicle[t.veiculoId].manutencoes.push(t);
+    }
   });
   Object.values(byVehicle).forEach(b=>{
-    b.lucro = b.receita - b.manutencao;
+    b.lucro = b.receita - b.manutencao - b.outras;
     b.manutencoes.sort((a,b2)=> a.date < b2.date ? 1 : -1);
   });
   return byVehicle;
@@ -1204,7 +1235,8 @@ function renderCharts(){
   if(state.tab === 'resumo') renderResumoCharts();
   else if(state.tab === 'previsao') renderPrevisaoCharts();
   else if(state.tab === 'lancamentos') renderLancamentosCharts();
-  else if(state.tab === 'frota') renderFrotaCharts();
+  else if(state.tab === 'frota') (state.frotaView === 'desempenho' ? renderDesempenhoCharts : renderFrotaCharts)();
+  else if(state.tab === 'patrimonio') renderPatrimonioCharts();
   else if(state.tab === 'emprestimos') renderEmprestimosCharts();
 }
 function renderLancamentosCharts(){
@@ -1230,7 +1262,7 @@ function renderLancamentosCharts(){
   }]);
 }
 function renderFrotaCharts(){
-  const vs = state.data.vehicles;
+  const vs = frotaAtiva();
   if(vs.length===0){ destroyChart('chartFrotaStatus'); destroyChart('chartFrotaLucro'); return; }
   const statusLabels = { alugado:'Alugado', disponivel:'Disponível', manutencao:'Manutenção' };
   const colors = { alugado:'#5CC49A', disponivel:'#8FB0D9', manutencao:'#E5736F' };
@@ -1324,7 +1356,7 @@ function renderPrevisaoCharts(){
 
 // ---------- state ----------
 const state = {
-  data: { transactions: [], loans: [], recurrences: [], vehicles: [], clientes: [], motoristas: [], celConfig: null },
+  data: { transactions: [], loans: [], recurrences: [], vehicles: [], assets: [], clientes: [], motoristas: [], celConfig: null },
   tab: 'resumo',
   refMonth: new Date(),
   previsaoRefMonth: new Date(),
@@ -1436,13 +1468,16 @@ auth.onAuthStateChanged(async (user) => {
     const canLoans = isAdmin ? true : profile.canLoans === true;
     const canFrota = isAdmin ? true : profile.canFrota === true;
     const canCelulares = isAdmin ? true : profile.canCelulares === true;
-    state.currentUser = { uid: user.uid, username: profile.username, role: profile.role || 'user', canLoans, canFrota, canCelulares, tenantId: profile.tenantId || user.uid };
+    const canPatrimonio = isAdmin ? true : profile.canPatrimonio === true;
+    state.currentUser = { uid: user.uid, username: profile.username, role: profile.role || 'user', canLoans, canFrota, canCelulares, canPatrimonio, tenantId: profile.tenantId || user.uid };
     state.viewingUid = user.uid;
     state.viewingUsername = profile.username;
     document.getElementById('tabUsuarios').style.display = isAdmin ? '' : 'none';
     document.getElementById('tabEmprestimos').style.display = canLoans ? '' : 'none';
     document.getElementById('tabFrota').style.display = canFrota ? '' : 'none';
     document.getElementById('tabCelulares').style.display = canCelulares ? '' : 'none';
+    document.getElementById('tabPatrimonio').style.display = canPatrimonio ? '' : 'none';
+    if(!canPatrimonio && state.tab === 'patrimonio') state.tab = 'resumo';
     if(!canLoans && state.tab === 'emprestimos') state.tab = 'resumo';
     if(!canFrota && state.tab === 'frota') state.tab = 'resumo';
     if(!canCelulares && state.tab === 'celulares') state.tab = 'resumo';
@@ -1468,6 +1503,9 @@ function detachListeners(){
   state.unsubClientes = state.unsubMotoristas = null;
   if(state.unsubCelConfig) state.unsubCelConfig();
   state.unsubCelConfig = null;
+  if(state.unsubAssets) state.unsubAssets();
+  state.unsubAssets = null;
+  state.data.assets = [];
 }
 
 function attachDataListeners(uid){
@@ -1509,6 +1547,17 @@ function attachDataListeners(uid){
       state.data.motoristas = qs.docs.map(d => ({ id: d.id, ...d.data() }));
       render();
     }, err => showError('Erro ao carregar motoristas: '+err.message));
+  if(state.unsubAssets) state.unsubAssets();
+  state.unsubAssets = null;
+  state.data.assets = [];
+  state.patErro = false;
+  if(state.currentUser && state.currentUser.canPatrimonio){
+    state.unsubAssets = db.collection('users').doc(uid).collection('assets')
+      .onSnapshot(qs => {
+        state.data.assets = qs.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, err => { state.patErro = true; if(state.tab === 'patrimonio') render(); });
+  }
   if(state.unsubCelConfig) state.unsubCelConfig();
   state.unsubCelConfig = db.collection('users').doc(uid).collection('celularConfig').doc('settings')
     .onSnapshot(doc => {
@@ -1598,6 +1647,7 @@ function toggleOccurrence(recId, date, valor, currentlyReceived){
       amount: valor,
       category: 'Rendimentos',
       date,
+      ...(rec.veiculoId ? { veiculoId: rec.veiculoId } : {}),
     });
     showToast(isSaida ? `✓ ${fmt(valor)} marcado como pago` : `✓ ${fmt(valor)} marcado como recebido`);
   }else{
@@ -1618,7 +1668,7 @@ function render(){
     ? `<div class="viewing-banner"><span>Visualizando dados de <b>${escapeHtml(state.viewingUsername)}</b></span><button class="small-btn" id="backToMine">meus dados</button></div>`
     : '';
   const views = { resumo: renderResumo, lancamentos: renderLancamentos, previsao: renderPrevisao, frota: renderFrota,
-    emprestimos: renderEmprestimos, celulares: renderCelulares, usuarios: renderUsuarios };
+    emprestimos: renderEmprestimos, celulares: renderCelulares, usuarios: renderUsuarios, patrimonio: renderPatrimonio };
   const changedTab = lastTab !== state.tab;
   lastTab = state.tab;
   // guarda as semanas abertas na projeção para não fecharem a cada atualização
@@ -1634,6 +1684,7 @@ function render(){
   if(monthNav) slot.appendChild(monthNav);
   if(changedTab) window.scrollTo(0,0);
   attachMainListeners();
+  attachPatrimonioListeners();
   renderCharts();
   checkAndNotifyDueSoon();
 }
@@ -1646,6 +1697,7 @@ const TAB_INFO = {
   previsao: ['Previsão','O que ainda vai entrar e sair','Nova fonte de renda'],
   frota: ['Frota','Veículos, motoristas e aluguéis','Novo carro'],
   emprestimos: ['Empréstimos','Dinheiro emprestado a juros','Novo empréstimo'],
+  patrimonio: ['Patrimônio','Bens, dívidas e evolução','Novo bem'],
   celulares: ['Celulares','Calculadora de compra e venda',null],
   usuarios: ['Usuários','Contas e permissões de acesso',null],
 };
@@ -1724,7 +1776,7 @@ function checkAndNotifyDueSoon(){
     const pend = frotaPendingByVehicle();
     Object.keys(pend).forEach(vid=>{
       const v = state.data.vehicles.find(x=>x.id===vid);
-      if(v) itens.push(`Frota · ${v.placa || v.modelo} — aluguel pendente`);
+      if(v && !v.arquivado) itens.push(`Frota · ${v.placa || v.modelo} — aluguel pendente`);
     });
   }catch(e){ /* ignora se ainda não carregou */ }
   if(itens.length === 0) return;
@@ -1788,10 +1840,10 @@ function exportMonthCSV(refMonth){
     const profit = vehicleProfitByMonth(refMonth);
     rows.push([]);
     rows.push(['Lucratividade por veículo']);
-    rows.push(['Veículo','Receita','Manutenção','Lucro líquido']);
+    rows.push(['Veículo','Receita','Manutenção','Outras despesas','Lucro líquido']);
     state.data.vehicles.forEach(v=>{
-      const p = profit[v.id] || { receita:0, manutencao:0, lucro:0 };
-      rows.push([v.placa || v.modelo, csvNumber(p.receita), csvNumber(p.manutencao), csvNumber(p.lucro)]);
+      const p = profit[v.id] || { receita:0, manutencao:0, outras:0, lucro:0 };
+      rows.push([v.placa || v.modelo, csvNumber(p.receita), csvNumber(p.manutencao), csvNumber(p.outras), csvNumber(p.lucro)]);
     });
   }
 
@@ -1829,6 +1881,7 @@ function exportFullBackup(){
     loans: state.data.loans,
     recurrences: state.data.recurrences,
     vehicles: state.data.vehicles,
+    assets: state.data.assets,
     clientes: state.data.clientes,
     motoristas: state.data.motoristas,
   };
@@ -2195,7 +2248,12 @@ function renderPrevisao(){
   `;
 }
 function renderFrota(){
-  const vs = state.data.vehicles;
+  const abas = `<div class="segmented">
+    <button type="button" class="seg-btn ${state.frotaView !== 'desempenho' ? 'active-gold' : ''}" data-frota-view="geral">Visão geral</button>
+    <button type="button" class="seg-btn ${state.frotaView === 'desempenho' ? 'active-gold' : ''}" data-frota-view="desempenho">Desempenho da frota</button>
+  </div>`;
+  if(state.frotaView === 'desempenho') return `<div class="stack">${abas}${renderDesempenho()}</div>`;
+  const vs = frotaAtiva();
   const alugados = vs.filter(v=>(v.status||'disponivel')==='alugado').length;
   const disponiveis = vs.filter(v=>(v.status||'disponivel')==='disponivel').length;
   const manutencao = vs.filter(v=>(v.status||'disponivel')==='manutencao').length;
@@ -2210,6 +2268,7 @@ function renderFrota(){
   const motoristas = qm ? state.data.motoristas.filter(m=>norm(m.nomeCompleto).includes(qm)) : state.data.motoristas;
   return `
     <div class="stack">
+    ${abas}
     ${vs.length===0 ? '' : `
     <div class="stat-grid">
       <div class="stat-card"><div class="stat-label">Total de veículos</div><div class="stat-value">${vs.length}</div></div>
@@ -2246,7 +2305,7 @@ function vehicleCardHtml(v, pend, profit){
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <span class="status-pill ${v.status||'disponivel'}" data-cycle-status="${v.id}" data-current="${v.status||'disponivel'}">${statusLabel}</span>
-          <button class="trash-btn" data-delete-vehicle="${v.id}">✕</button>
+          <button class="trash-btn" data-arquivar="frota:${v.id}" title="Vender ou arquivar" aria-label="Vender ou arquivar">✕</button>
         </div>
       </div>
       <div class="loan-summary-row">
@@ -2271,11 +2330,12 @@ function vehicleCardHtml(v, pend, profit){
         <button class="small-btn" style="align-self:flex-start;margin-top:4px;" data-dar-baixa-frota="${pend.recId}" data-frota-date="${pend.oldestDate}" data-frota-valor="${pend.valor}">Dar baixa (semana mais antiga)</button>
       </div>` : ''}
       <div class="vehicle-late">
-        <div class="rec-meta" style="text-transform:uppercase;letter-spacing:.06em;">manutenção · ${monthLabel(new Date())}</div>
+        <div class="rec-meta" style="text-transform:uppercase;letter-spacing:.06em;">resultado · ${monthLabel(new Date())}</div>
         <div class="loan-summary-row"><span class="balance-col-label">Receita do mês</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--green);">${fmt(p.receita)}</span></div>
         <div class="loan-summary-row"><span class="balance-col-label">Manutenção do mês</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--red);">${fmt(p.manutencao)}</span></div>
+        ${p.outras>0 ? `<div class="loan-summary-row"><span class="balance-col-label">Seguro, IPVA e outras</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--red);">${fmt(p.outras)}</span></div>` : ''}
         <div class="loan-summary-row" style="border-top:1px solid var(--border);padding-top:8px;margin-top:2px;">
-          <span class="balance-col-label" style="color:var(--text)">Lucro líquido</span>
+          <span class="balance-col-label" style="color:var(--text)">Lucro operacional</span>
           <span style="font-family:var(--font-mono);font-size:16px;font-weight:600;color:${p.lucro>=0?'var(--green)':'var(--red)'};">${fmt(p.lucro)}</span>
         </div>
         ${p.manutencoes.length>0 ? `
@@ -2292,7 +2352,7 @@ function vehicleCardHtml(v, pend, profit){
             </div>
           `).join('')}
         </div>` : ''}
-        <button class="small-btn" style="align-self:flex-start;margin-top:4px;" data-add-maintenance="${v.id}">+ Manutenção (bateria, pneu...)</button>
+        <button class="small-btn" style="align-self:flex-start;margin-top:4px;" data-add-maintenance="${v.id}">+ Despesa (manutenção, seguro, IPVA...)</button>
       </div>
     </div>
   `;
@@ -2692,6 +2752,10 @@ function renderUsuarios(){
             <div class="toggle ${u.canFrota===true ? 'on':''}" data-toggle-frota="${u.uid}" data-current="${u.canFrota===true}"><div class="toggle-dot"></div></div>
           </div>
           <div class="user-perm-row">
+            <span class="user-perm-label">Acesso a Patrimônio</span>
+            <div class="toggle ${u.canPatrimonio===true ? 'on':''}" data-toggle-patrimonio="${u.uid}" data-current="${u.canPatrimonio===true}"><div class="toggle-dot"></div></div>
+          </div>
+          <div class="user-perm-row">
             <span class="user-perm-label">Acesso a Celulares</span>
             <div class="toggle ${u.canCelulares===true ? 'on':''}" data-toggle-celulares="${u.uid}" data-current="${u.canCelulares===true}"><div class="toggle-dot"></div></div>
           </div>
@@ -2876,6 +2940,14 @@ function attachMainListeners(){
         .catch(e=>showError('Erro ao atualizar permissão: '+e.message));
     };
   });
+  document.querySelectorAll('[data-toggle-patrimonio]').forEach(el=>{
+    el.onclick = () => {
+      const uid = el.getAttribute('data-toggle-patrimonio');
+      const current = el.getAttribute('data-current') === 'true';
+      db.collection('users').doc(uid).update({ canPatrimonio: !current })
+        .catch(e=>showError('Erro ao atualizar permissão: '+e.message));
+    };
+  });
   const addUserBtn = document.getElementById('openAddUser');
   if(addUserBtn) addUserBtn.onclick = openAddUserForm;
   document.querySelectorAll('[data-delete-user]').forEach(btn=>{
@@ -2931,6 +3003,7 @@ fabBtn.addEventListener('click', ()=>{
   if(state.tab === 'emprestimos') openLoanForm();
   else if(state.tab === 'previsao') openRecurrenceForm();
   else if(state.tab === 'frota') openVehicleForm();
+  else if(state.tab === 'patrimonio') openBemForm();
   else if(state.tab !== 'usuarios' && state.tab !== 'celulares') openTxForm();
 });
 
@@ -3042,7 +3115,7 @@ function openRecurrenceForm(){
       </div>
       <div id="veiculoField" style="display:none;">
         <label class="field-label">Carro</label>
-        <select id="recVeiculo"><option value="">(nenhum específico)</option>${state.data.vehicles.map(v=>`<option value="${v.id}">${escapeHtml(v.modelo)}${v.placa?` — ${escapeHtml(v.placa)}`:''}</option>`).join('')}</select>
+        <select id="recVeiculo"><option value="">(nenhum específico)</option>${frotaAtiva().map(v=>`<option value="${v.id}">${escapeHtml(v.modelo)}${v.placa?` — ${escapeHtml(v.placa)}`:''}</option>`).join('')}</select>
       </div>
       <label class="field-label">Descrição</label>
       <input id="recDesc" placeholder="Ex: Aluguel dos 3 carros">
@@ -3422,16 +3495,18 @@ function openMaintenanceForm(veiculoId){
     <div class="sheet" role="dialog">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <div class="sheet-title">Manutenção · ${escapeHtml(v.modelo)}</div>
+        <div class="sheet-title">Despesa · ${escapeHtml(v.modelo)}</div>
         <button class="icon-btn" id="closeMaintenanceForm">✕</button>
       </div>
+      <label class="field-label">Tipo</label>
+      <select id="maintTipo"><option value="Manutenção de veículo">Manutenção</option><option value="Seguro">Seguro</option><option value="IPVA e documentação">IPVA e documentação</option><option value="Outros">Outras despesas</option></select>
       <label class="field-label">Descrição</label>
       <input id="maintDesc" placeholder="Ex: Troca de bateria, pneus, óleo...">
       <label class="field-label">Valor gasto</label>
       <input id="maintValor" inputmode="decimal" placeholder="0,00">
       <label class="field-label">Data</label>
       <input id="maintData" type="date" value="${todayISO()}">
-      <button class="save-btn" id="maintSave" disabled>Lançar manutenção</button>
+      <button class="save-btn" id="maintSave" disabled>Lançar despesa</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -3449,7 +3524,7 @@ function openMaintenanceForm(veiculoId){
   saveBtn.onclick = () => {
     const valor = parseBR(valorInput.value);
     if(!(valor>0)) return;
-    addVehicleExpense(veiculoId, descInput.value.trim(), valor, dataInput.value || todayISO());
+    addVehicleExpense(veiculoId, descInput.value.trim(), valor, dataInput.value || todayISO(), overlay.querySelector('#maintTipo').value);
     overlay.remove();
   };
 }
@@ -3730,7 +3805,7 @@ function openAddUserForm(){
       secondaryApp = firebase.initializeApp(firebaseConfig, 'Secondary-' + Date.now());
       const cred = await secondaryApp.auth().createUserWithEmailAndPassword(usernameToEmail(username), password);
       await db.collection('users').doc(cred.user.uid).set({
-        username, role, active: true, canLoans: false, canFrota: false, canCelulares: false, tenantId: state.currentUser.tenantId, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        username, role, active: true, canLoans: false, canFrota: false, canCelulares: false, canPatrimonio: false, tenantId: state.currentUser.tenantId, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       });
       await secondaryApp.auth().signOut();
       overlay.remove();
