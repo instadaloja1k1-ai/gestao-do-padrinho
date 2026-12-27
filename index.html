@@ -721,7 +721,7 @@ function addVehicleExpense(veiculoId, descricao, valor, date, categoria){
 function vehicleProfitByMonth(refMonth){
   const byVehicle = {};
   state.data.vehicles.forEach(v=>{ byVehicle[v.id] = { receita: 0, manutencao: 0, outras: 0, manutencoes: [] }; });
-  state.data.transactions.forEach(t=>{
+  txLigadas().forEach(t=>{ // inclui aluguéis confirmados antes de o recebimento guardar o carro
     if(!t.veiculoId || !byVehicle[t.veiculoId]) return;
     if(!isSameMonth(t.date, refMonth)) return;
     if(t.type === 'income') byVehicle[t.veiculoId].receita += t.amount;
@@ -2332,6 +2332,7 @@ function vehicleCardHtml(v, pend, profit){
       <div class="vehicle-late">
         <div class="rec-meta" style="text-transform:uppercase;letter-spacing:.06em;">resultado · ${monthLabel(new Date())}</div>
         <div class="loan-summary-row"><span class="balance-col-label">Receita do mês</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--green);">${fmt(p.receita)}</span></div>
+        <button class="small-btn" style="align-self:flex-start;" data-vincular="${v.id}">Vincular recebimentos</button>
         <div class="loan-summary-row"><span class="balance-col-label">Manutenção do mês</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--red);">${fmt(p.manutencao)}</span></div>
         ${p.outras>0 ? `<div class="loan-summary-row"><span class="balance-col-label">Seguro, IPVA e outras</span><span style="font-family:var(--font-mono);font-size:15px;color:var(--red);">${fmt(p.outras)}</span></div>` : ''}
         <div class="loan-summary-row" style="border-top:1px solid var(--border);padding-top:8px;margin-top:2px;">

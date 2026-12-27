@@ -184,12 +184,21 @@ function periodoRange(tipo, ref, de, ate){
 // reconhecidos (sem gravar nada) quando descrição, valor e data batem com o aluguel.
 function ligarReceitasAntigas(txs, recurrences){
   const recs = recurrences.filter(r => r.tipo === 'frota' && r.veiculoId && r.direcao !== 'saida');
+  const nome = r => r.descricao || 'Frota de carros';
   const usadas = new Set();
+  // recebimentos que já têm carro ocupam a sua vez primeiro
+  txs.forEach(t => {
+    if(!t.veiculoId || t.type !== 'income') return;
+    const r = recs.find(x => x.veiculoId === t.veiculoId && nome(x) === t.description && (x.receivedDates || []).includes(t.date) && !usadas.has(x.id + t.date));
+    if(r) usadas.add(r.id + t.date);
+  });
   return txs.map(t => {
     if(t.veiculoId || t.type !== 'income' || t.category !== 'Rendimentos') return t;
-    const achadas = recs.filter(r => (r.descricao || 'Frota de carros') === t.description && r.valor === t.amount
-      && (r.receivedDates || []).includes(t.date) && !usadas.has(r.id + t.date));
-    if(achadas.length !== 1) return t;
+    const livres = recs.filter(r => nome(r) === t.description && (r.receivedDates || []).includes(t.date) && !usadas.has(r.id + t.date));
+    // mesmo valor primeiro (dois carros com aluguel igual recebem um cada); valor diferente só se não houver dúvida
+    let achadas = livres.filter(r => r.valor === t.amount);
+    if(!achadas.length && new Set(livres.map(r => r.veiculoId)).size === 1) achadas = livres;
+    if(!achadas.length) return t;
     usadas.add(achadas[0].id + t.date);
     return Object.assign({}, t, { veiculoId: achadas[0].veiculoId });
   });
@@ -434,7 +443,7 @@ function renderDesempenho(){
           ${linha('Rentabilidade no período', ouTraco(d.rentabilidade, fmtPct))}
           ${linha('Retorno sobre investimento', ouTraco(i.roi, fmtPct), i.roi == null ? '' : sinal(i.roi))}
         </div>
-        ${i.b.arquivado ? '' : `<div class="btn-row"><button class="small-btn" data-add-maintenance="${i.b.id}">+ Despesa</button><button class="small-btn" data-km="${i.b.id}">Atualizar km</button><button class="small-btn" data-editar-bem="frota:${i.b.id}">Valores e financiamento</button></div>`}
+        ${i.b.arquivado ? '' : `<div class="btn-row"><button class="small-btn" data-add-maintenance="${i.b.id}">+ Despesa</button><button class="small-btn" data-km="${i.b.id}">Atualizar km</button><button class="small-btn" data-vincular="${i.b.id}">Vincular recebimentos</button><button class="small-btn" data-editar-bem="frota:${i.b.id}">Valores e financiamento</button></div>`}
       </div>`;
     }).join('')}</div>
     <div class="hint">Rentabilidade = lucro econômico do período ÷ valor de aquisição. ROI = (lucro econômico desde sempre + valorização) ÷ valor de aquisição. Sem valor de aquisição, aparece "—".</div>
@@ -657,6 +666,38 @@ function openKmForm(id){
   };
 }
 
+// ---------- ligar recebimentos sem veículo a um carro ----------
+function openVincularForm(id){
+  const v = state.data.vehicles.find(x => x.id === id); if(!v) return;
+  const corte = isoD(addDays(new Date(), -92));
+  const soltos = txLigadas().filter(t => t.type === 'income' && !t.veiculoId && t.date >= corte && t.category !== 'Empréstimo recebido'
+      && !/^(Parcela \d+\/\d+ recebida|Juros )/.test(t.description || ''))
+    .sort((a, z) => a.date < z.date ? 1 : -1);
+  const o = folha('Vincular recebimentos · ' + v.modelo, soltos.length ? `
+    <p class="hint">Recebimentos dos últimos 3 meses que não estão em nenhum carro. Marque só os que são do ${escapeHtml(v.modelo)}.</p>
+    ${soltos.map(t => `<label class="check-row"><input type="checkbox" data-solto="${t.id}"><span>${dataBR(t.date)} · ${escapeHtml(t.description || t.category)} · <b>${fmt(t.amount)}</b></span></label>`).join('')}
+    <label class="check-row"><input type="checkbox" id="vFut" checked><span>Os próximos aluguéis com a mesma descrição também vão para este carro</span></label>
+    <button class="save-btn" id="vSalvar">Vincular</button>`
+    : '<div class="empty-note">Não há recebimento solto nos últimos 3 meses. Se o dinheiro não aparece em Lançamentos, confirme o recebimento na Previsão ou lance uma entrada.</div>');
+  const btn = o.querySelector('#vSalvar');
+  if(btn) btn.onclick = async () => {
+    const ids = Array.from(o.querySelectorAll('[data-solto]')).filter(c => c.checked).map(c => c.dataset.solto);
+    if(!ids.length){ showError('Marque pelo menos um recebimento.'); return; }
+    const marcados = soltos.filter(t => ids.includes(t.id));
+    const futuros = o.querySelector('#vFut').checked;
+    btn.disabled = true;
+    try{
+      await Promise.all(marcados.map(t => dataCol('transactions').doc(t.id).update({ veiculoId: id })));
+      // só completa aluguéis de frota que ainda não tinham carro
+      if(futuros) await Promise.all(state.data.recurrences.filter(r => r.tipo === 'frota' && !r.veiculoId
+          && marcados.some(t => t.description === (r.descricao || 'Frota de carros')))
+        .map(r => dataCol('recurrences').doc(r.id).update({ veiculoId: id })));
+      o.remove();
+      showToast(`✓ ${marcados.length} recebimento${marcados.length > 1 ? 's' : ''} no ${v.modelo}`);
+    }catch(e){ btn.disabled = false; showError('Erro ao vincular: ' + e.message); }
+  };
+}
+
 // ---------- fotos e documentos (guardados no Firestore, um documento por arquivo) ----------
 const LIMITE_ARQ = 700 * 1024;
 const lerDataURL = arq => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(arq); });
@@ -728,6 +769,7 @@ function attachPatrimonioListeners(){
       .catch(e => showError('Erro ao excluir: ' + e.message));
   }));
   on('[data-km]', el => openKmForm(el.dataset.km));
+  on('[data-vincular]', el => openVincularForm(el.dataset.vincular));
   on('[data-frota-view]', el => { state.frotaView = el.dataset.frotaView; render(); });
   on('[data-periodo]', el => { const f = filtroDesemp(); f.tipo = el.dataset.periodo; f.ref = new Date(); render(); });
   on('[data-mover]', el => {
